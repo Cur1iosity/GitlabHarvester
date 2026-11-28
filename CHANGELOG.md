@@ -4,6 +4,23 @@ All notable changes to GitlabHarvester are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.4.5] - 2026-11-28
+
+### Changed
+
+- **Default User-Agent.** Without `-A/--user-agent` or `--user-agent-file`,
+  every API request now sends `Mozilla/5.0 gitlab-harvester/<version>`.
+  `--no-banner-in-ua` (config: `banner-in-ua = false`) sends python-gitlab's own
+  User-Agent (`python-gitlab/<version>`) instead, as before. The session `meta`
+  record has a new `banner_in_ua` key. The library facade
+  (`GitlabHarvester(user_agents=())`) still sends python-gitlab's.
+
+### Tests
+
+- Removed tests that repeated what another test already checks, merged a few
+  CLI runs, and moved the `--workers` value check from a subprocess run to a parser
+  test. The token/worker/rpm wiring test no longer waits out real rate limits.
+
 ## [1.4.4] - 2026-11-17
 
 ### Added

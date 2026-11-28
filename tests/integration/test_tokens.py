@@ -85,18 +85,6 @@ def test_search_spreads_over_every_token(fake_gitlab: FakeGitLab, make_harvester
     assert search_tokens(fake_gitlab) == set(TOKENS)  # both colleagues' tokens did real work
 
 
-def test_several_workers_per_token_still_use_every_token(fake_gitlab: FakeGitLab, make_harvester, tmp_path):
-    # Live threaded run with more than one worker per token: concurrency = tokens x workers.
-    projects = build_index(make_harvester, tmp_path / "idx.jsonl")
-    fake_gitlab.clear_journal()
-
-    glh = make_harvester(tokens=TOKENS, workers=2)  # 2 tokens x 2 workers = 4 clients
-    assert glh.concurrency == 4
-    run_search(glh, projects)
-
-    assert search_tokens(fake_gitlab) == set(TOKENS)  # every token carried real requests
-
-
 def test_token_worker_rpm_wiring(fake_gitlab: FakeGitLab, make_harvester, tmp_path):
     """
     The token -> worker -> rpm chain end to end: M tokens x N workers create
@@ -105,7 +93,8 @@ def test_token_worker_rpm_wiring(fake_gitlab: FakeGitLab, make_harvester, tmp_pa
     """
     projects = build_index(make_harvester, tmp_path / "idx.jsonl")
 
-    glh = make_harvester(tokens=TOKENS, workers=2, search_rpm=20, index_rpm=300)  # concurrency 4
+    # High limits: the limiters are checked, the run itself must not be slowed down.
+    glh = make_harvester(tokens=TOKENS, workers=2, search_rpm=6000, index_rpm=30000)  # concurrency 4
     assert glh.concurrency == 4
 
     # Record every worker client built during the search. The main client and the
@@ -125,11 +114,13 @@ def test_token_worker_rpm_wiring(fake_gitlab: FakeGitLab, make_harvester, tmp_pa
         return gl
 
     glh.clients.create = spy
+    fake_gitlab.clear_journal()
     run_search(glh, projects)
 
     assert len(seen) == glh.concurrency                       # one client per (token, worker)
     assert Counter(token for token, _, _ in seen) == {"dev-token": 2, "readonly-token": 2}  # N workers per token
-    assert {(s, i) for _, s, i in seen} == {(20, 300)}        # each client paces itself: its own rpm budget
+    assert {(s, i) for _, s, i in seen} == {(6000, 30000)}        # each client paces itself: its own rpm budget
+    assert search_tokens(fake_gitlab) == set(TOKENS)          # every token carried real requests
 
 
 def test_results_match_a_single_token_run(fake_gitlab: FakeGitLab, make_harvester, tmp_path):
@@ -141,18 +132,3 @@ def test_results_match_a_single_token_run(fake_gitlab: FakeGitLab, make_harveste
     assert many_hits == one_hits
     # Same findings regardless of how many tokens/workers; only the record order differs.
     assert sorted(h["url"] for h in many.hits()) == sorted(h["url"] for h in one.hits())
-
-
-def test_token_file_runs_like_inline_tokens(fake_gitlab: FakeGitLab, make_harvester, tmp_path):
-    # The harvester takes a resolved token list; the CLI resolves -t/--token-file into it.
-    from glh.cli import tokens as token_utils
-
-    token_file = tmp_path / "tokens.txt"
-    token_file.write_text("# colleagues\ndev-token\nreadonly-token\n", encoding="utf-8")
-    assert token_utils.load_tokens(token_file) == TOKENS
-
-    projects = build_index(make_harvester, tmp_path / "idx.jsonl")
-    fake_gitlab.clear_journal()
-    glh = make_harvester(tokens=token_utils.load_tokens(token_file))
-    run_search(glh, projects)
-    assert search_tokens(fake_gitlab) == set(TOKENS)

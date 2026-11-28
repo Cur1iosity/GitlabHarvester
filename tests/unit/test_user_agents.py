@@ -6,7 +6,7 @@ import pytest
 from requests import Session
 
 from glh.gitlab.throttling import limit_session, ThrottledAdapter
-from glh.gitlab.user_agents import check_user_agent, describe, load_user_agents, UserAgentError
+from glh.gitlab.user_agents import banner, check_user_agent, describe, load_user_agents, UserAgentError
 
 
 def test_load_skips_blank_lines_and_comments(tmp_path):
@@ -45,7 +45,8 @@ def test_check_user_agent():
 
 
 def test_describe():
-    assert describe([]) == ""
+    assert describe([]) == "" and describe([banner()]) == ""  # the default is not reported
+    assert banner("1.2.3") == "Mozilla/5.0 gitlab-harvester/1.2.3"
     assert describe(["curl/8"]) == "fixed User-Agent"
     assert describe(["a", "b", "c"]) == "random User-Agent of 3"
 

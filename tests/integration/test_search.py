@@ -97,19 +97,6 @@ def test_special_character_links_are_url_encoded(indexed):
     assert all(u.count("#") == 1 and " " not in u for u in urls)
 
 
-@pytest.mark.parametrize(
-    ("forks", "scan", "expected"),
-    [
-        ("include", "all", {101, 103, 201, 202, 203, 301}),
-        ("skip", "all", {101, 103, 301}),
-    ],
-)
-def test_fork_modes_select_projects(indexed, forks, scan, expected):
-    glh, projects = indexed
-    _, _, session = search(glh, projects, ["password"], scan_branches=scan, forks_mode=forks)
-    assert set(session.project_ids()) == expected
-
-
 def test_branch_diff_skips_branches_identical_to_upstream(fake_gitlab: FakeGitLab, indexed):
     glh, projects = indexed
     search(glh, projects, ["password"], scan_branches="all", forks_mode="branch-diff",

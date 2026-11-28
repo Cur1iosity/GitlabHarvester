@@ -60,7 +60,8 @@ gitlab-harvester -u https://gitlab.example.com -t "$GITLAB_TOKEN" -s password
   journal (only their count is).
 - `--proxy http://127.0.0.1:8080` routes API traffic through a proxy (a scheme is added if missing).
 - `--timeout 60` is the per-request timeout in seconds.
-- User-Agent: by default python-gitlab's own (`python-gitlab/<version>`) is sent.
+- User-Agent: by default `Mozilla/5.0 gitlab-harvester/<version>` is sent;
+  `--no-banner-in-ua` sends python-gitlab's own (`python-gitlab/<version>`) instead.
   `-A/--user-agent "Mozilla/5.0 (...)"` sends one fixed string with every request;
   `--user-agent-file agents.txt` reads one User-Agent per line (blank lines and
   `#` comments are skipped) and gives every request one chosen at random. The two
@@ -1038,8 +1039,9 @@ are URL-encoded. With `--download-files`, a hit whose file was saved also has
 | `--index-rpm N` | 0 | max non-search API requests per minute per worker, file downloads included (0 = no limit) |
 | `--search-rpm N` | 0 | max search API requests per minute per worker (0 = no limit) |
 | `--jitter RANGE` | off | random delay before every request: `MAX` or `MIN-MAX` seconds (`0.03`, `0.01-0.05`, `10ms-50ms`) |
-| `-A, --user-agent STRING` | python-gitlab's | fixed User-Agent of every request |
+| `-A, --user-agent STRING` | `Mozilla/5.0 gitlab-harvester/<version>` | fixed User-Agent of every request |
 | `--user-agent-file FILE` | | one User-Agent per line; a random one for every request |
+| `--no-banner-in-ua` | | without `-A`/`--user-agent-file`, send python-gitlab's User-Agent instead of gitlab-harvester's |
 | `--time-after DATE`, `--time-before DATE` | — | window for the index, its projects and the files with hits |
 | `--index-active-after/--index-active-before DATE` | — | index only projects active in the window (API filter) |
 | `--active-after DATE` (`--started-from`), `--active-before DATE` | — | search only indexed projects active in the window |

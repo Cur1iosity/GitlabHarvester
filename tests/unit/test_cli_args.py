@@ -60,10 +60,6 @@ def test_invalid_combinations_exit(argv, capsys):
     assert e.value.code == 2
 
 
-def test_started_from_default_is_disabled():
-    assert CliParser.parse([]).started_from is None
-
-
 @pytest.mark.parametrize(
     ("raw", "iso"),
     [
@@ -189,6 +185,14 @@ def test_banner_without_stream_keeps_the_art():
 # --------------------------------------------------------------------------- request rate limits
 
 
+@pytest.mark.parametrize("value", ["0", "-1", "65", "many"])
+def test_invalid_workers_value(value, capsys):
+    with pytest.raises(SystemExit) as e:
+        CliParser.parse(["-w", value])
+    assert e.value.code == 2
+    assert "integer from 1 to 64" in capsys.readouterr().err
+
+
 def test_rate_limits_are_off_by_default():
     a = CliParser.parse([])
     assert (a.index_rpm, a.search_rpm) == (0, 0)
@@ -243,9 +247,6 @@ def test_invalid_jitter_is_a_usage_error(capsys):
     assert "larger than the maximum" in capsys.readouterr().err
 
 
-# --------------------------------------------------------------------------- User-Agent
-
-
 def test_output_separated_flag():
     assert CliParser.parse([]).output_separated is False
     assert CliParser.parse(["--output-separated"]).output_separated is True
@@ -283,9 +284,13 @@ def test_token_file_from_config_file(tmp_path: Path, capsys):
     assert "mutually exclusive" in capsys.readouterr().err
 
 
+# --------------------------------------------------------------------------- User-Agent
+
+
 def test_user_agent_options():
     a = CliParser.parse([])
-    assert a.user_agent is None and a.user_agent_file is None
+    assert a.user_agent is None and a.user_agent_file is None and a.banner_in_ua is True
+    assert CliParser.parse(["--no-banner-in-ua"]).banner_in_ua is False
     assert CliParser.parse(["-A", "Mozilla/5.0 (X11)"]).user_agent == "Mozilla/5.0 (X11)"
     assert CliParser.parse(["--user-agent-file", "ua.txt"]).user_agent_file == "ua.txt"
 

@@ -26,7 +26,7 @@ from glh.cli.commands.find_limits import run_find_limits
 from glh.cli.commands.postprocess import run_convert, run_dedup
 from glh.cli.commands.search import run_search
 from glh.domain.timewindow import TimeWindow
-from glh.gitlab import throttling
+from glh.gitlab import throttling, user_agents
 from glh.output.downloads import format_size
 from glh.ui import statusline
 from glh.ui.dont_be_boring import Show
@@ -65,7 +65,8 @@ def _describe_options(args: CliArgs) -> str:
             "search-rpm": args.search_rpm or "no limit",
             "jitter": throttling.format_jitter(args.jitter) or "off",
             "user-agent": (f"file {args.user_agent_file}" if args.user_agent_file
-                           else (repr(args.user_agent) if args.user_agent else "python-gitlab")),
+                           else repr(args.user_agent) if args.user_agent
+                           else repr(user_agents.banner()) if args.banner_in_ua else "python-gitlab"),
             "index-active": _when(args.index_active_after, args.index_active_before),
             "auto-limits": args.auto_limits or None,
         })

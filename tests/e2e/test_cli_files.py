@@ -108,14 +108,6 @@ def test_filters_from_config_file(fake_gitlab: FakeGitLab, run_cli, tmp_path: Pa
     assert name.endswith("_password_variables.tf")
 
 
-def test_invalid_values_fail_before_any_request(fake_gitlab: FakeGitLab, run_cli):
-    for args in (["--filename", "my file"], ["--extension", "."], ["--download-max-size", "10X"]):
-        proc = run_cli(*gl_args(fake_gitlab), "-s", "password", *args)
-        assert proc.returncode == 2, args
-        assert args[0] in proc.stderr
-    assert fake_gitlab.requests == []
-
-
 def _terms(tmp_path: Path) -> Path:
     terms = tmp_path / "terms.txt"
     terms.write_text("password\ntoken\n", encoding="utf-8")

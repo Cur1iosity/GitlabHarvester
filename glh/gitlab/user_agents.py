@@ -6,9 +6,10 @@ User-Agent of the API requests.
 - ``--user-agent-file FILE``: one User-Agent per line; every request gets a
   string chosen at random from the list. Blank lines and lines starting with
   ``#`` are skipped (like the terms file).
+- neither: the CLI sends :func:`banner` (``Mozilla/5.0 gitlab-harvester/<version>``);
+  with ``--no-banner-in-ua``, python-gitlab's own User-Agent.
 
-Both are applied by ``ratelimit.ThrottledAdapter`` (retries included).
-Without them, python-gitlab's own User-Agent is sent.
+All of them are applied by ``throttling.ThrottledAdapter`` (retries included).
 """
 
 from __future__ import annotations
@@ -16,7 +17,14 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from glh.version import __version__
+
 MAX_LENGTH = 1024
+
+
+def banner(version: str = __version__) -> str:
+    """The default User-Agent of the CLI: 'Mozilla/5.0 gitlab-harvester/<version>'."""
+    return f"Mozilla/5.0 gitlab-harvester/{version}"
 
 
 class UserAgentError(ValueError):
@@ -76,7 +84,7 @@ def load_user_agents(path: str | os.PathLike[str]) -> list[str]:
 
 
 def describe(agents: list[str] | tuple[str, ...]) -> str:
-    """'fixed User-Agent' / 'random User-Agent of 12'; '' when not set."""
-    if not agents:
+    """'fixed User-Agent' / 'random User-Agent of 12'; '' when not set or the default banner."""
+    if not agents or tuple(agents) == (banner(),):
         return ""
     return "fixed User-Agent" if len(agents) == 1 else f"random User-Agent of {len(agents)}"

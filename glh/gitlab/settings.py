@@ -20,7 +20,8 @@ class ClientSettings:
     timeout: int = 60
     # True (system CAs), a CA bundle path (--ca-bundle) or False (--insecure).
     ssl_verify: bool | str = True
-    # User-Agent of every request: one = fixed, several = random per request; () = python-gitlab's.
+    # User-Agent of every request: one = fixed, several = random per request; () = python-gitlab's
+    # (the CLI passes user_agents.banner() by default).
     user_agents: tuple[str, ...] = ()
 
 

@@ -169,7 +169,7 @@ def test_dedup_and_convert_pipeline(fake_gitlab: FakeGitLab, run_cli, tmp_path: 
     assert len(raw.hits()) == 29
 
     proc = run_cli("-m", "dedup", "--input-file", "s.jsonl", "--output-file", "clean.jsonl", check=True)
-    assert row(proc.stdout, "Dedup", "kept") == "8 records" or row(proc.stdout, "Dedup", "kept").endswith(" records")
+    assert row(proc.stdout, "Dedup", "kept") == "7 records"  # hit records (one per project), 8 hits in them
     assert row(proc.stdout, "Dedup", "output") == "clean.jsonl"
     clean = Session.load(tmp_path / "clean.jsonl")
     # Same snippet in many branches/forks collapses to one: 8 distinct snippets.
@@ -184,9 +184,7 @@ def test_dedup_and_convert_pipeline(fake_gitlab: FakeGitLab, run_cli, tmp_path: 
     assert data == read_jsonl(tmp_path / "clean.jsonl")
     assert row(proc.stdout, "Convert", "objects") == str(len(data))
 
-
-def test_dedup_with_hash_algo_and_without_normalization(fake_gitlab: FakeGitLab, run_cli, tmp_path: Path):
-    run_cli(*gl_args(fake_gitlab), "-s", "password", "-b", "all", "--session-file", "s.jsonl", check=True)
+    # The dedup options reach the mode.
     run_cli("-m", "dedup", "--input-file", "s.jsonl", "--output-file", "c.jsonl", "--hash-algo", "sha256",
             "--no-normalize-hits", "--sqlite-path", "cache/seen.db", check=True)
     assert len(Session.load(tmp_path / "c.jsonl").hits()) == 8
@@ -239,12 +237,6 @@ def test_search_started_from_reuses_full_index(fake_gitlab: FakeGitLab, run_cli,
             "--started-from", "2024-06-05", check=True)
     assert fake_gitlab.api_requests("projects") == []  # index reused, not rebuilt
     assert Session.load(tmp_path / "s.jsonl").project_ids() == [301, 103]  # index order (id desc)
-
-
-def test_search_started_from_invalid_value(run_cli):
-    proc = run_cli("-u", "http://127.0.0.1:9", "-t", "x", "-s", "password", "--started-from", "last-week")
-    assert proc.returncode == 2
-    assert "ISO 8601" in proc.stderr
 
 
 # --------------------------------------------------------------------------- config file (-c/--config)
@@ -335,13 +327,6 @@ def test_parallel_cli_run_matches_sequential_run(fake_gitlab: FakeGitLab, run_cl
     assert row(proc.stderr, "Search plan", "parallel") == "4 workers"
 
 
-@pytest.mark.parametrize("value", ["0", "-1", "65", "many"])
-def test_invalid_workers_value(run_cli, value):
-    proc = run_cli("-u", "http://127.0.0.1:9", "-t", "x", "-s", "password", "-w", value)
-    assert proc.returncode == 2
-    assert "integer from 1 to 64" in proc.stderr
-
-
 # --------------------------------------------------------------------------- several tokens
 
 
@@ -386,13 +371,6 @@ def test_an_invalid_token_in_the_list_fails_fast(fake_gitlab: FakeGitLab, run_cl
     assert proc.returncode != 0
     assert "Token #2 of 2" in proc.stderr and "401" in proc.stderr
     assert not (tmp_path / "s.jsonl").exists()  # nothing written when a token is bad
-
-
-def test_token_and_token_file_are_mutually_exclusive(fake_gitlab: FakeGitLab, run_cli, tmp_path: Path):
-    (tmp_path / "tokens.txt").write_text("dev-token\n", encoding="utf-8")
-    proc = run_cli("-u", fake_gitlab.url, "-t", "dev-token", "--token-file", "tokens.txt", "-s", "x")
-    assert proc.returncode == 2
-    assert "not allowed with argument" in proc.stderr
 
 
 # --------------------------------------------------------------------------- time filters
@@ -444,13 +422,6 @@ def test_post_process_keeps_original_and_intermediate_files(fake_gitlab: FakeGit
     proc = _search_with(fake_gitlab, run_cli, "--post-process", "dedup,convert")
     out = tmp_path / "out"
     assert sorted(p.name for p in out.iterdir()) == ["audit.deduped.converted.json", "audit.deduped.jsonl", "audit.jsonl"]
-
-    # Same result as running the post-processing modes by hand.
-    run_cli("-m", "dedup", "--input-file", "out/audit.jsonl", "--output-file", "manual.jsonl", check=True)
-    run_cli("-m", "convert", "--input-file", "manual.jsonl", "--output-file", "manual.json", check=True)
-    assert read_jsonl(out / "audit.deduped.jsonl") == read_jsonl(tmp_path / "manual.jsonl")
-    assert json.loads((out / "audit.deduped.converted.json").read_text(encoding="utf-8")) == \
-        json.loads((tmp_path / "manual.json").read_text(encoding="utf-8"))
 
     # Dedup really removed the hits repeated across branches and forks.
     assert len(Session.load(out / "audit.deduped.jsonl").hits()) < len(Session.load(out / "audit.jsonl").hits())
@@ -637,17 +608,6 @@ def test_the_command_is_echoed_after_the_banner_with_the_token_masked(fake_gitla
     assert "-t '<TOKEN>'" in lines[echo] or "-t <TOKEN>" in lines[echo]
     assert fake_gitlab.token not in proc.stderr + proc.stdout
     assert "Command: gitlab-harvester -u " in (tmp_path / "run.log").read_text(encoding="utf-8")
-
-
-def test_a_wrong_token_or_url_is_one_clear_line_not_a_traceback(fake_gitlab: FakeGitLab, run_cli):
-    proc = run_cli("-u", fake_gitlab.url, "-t", "wrong-token", "-s", "x")
-    assert proc.returncode != 0 and "Traceback" not in proc.stderr
-    assert f"The token failed to authenticate to {fake_gitlab.url} (HTTP 401 Unauthorized)" in proc.stderr
-    assert "wrong-token" not in proc.stderr
-
-    proc = run_cli("-u", "http://127.0.0.1:9", "-t", "x", "-s", "x", "--timeout", "5")
-    assert proc.returncode != 0 and "Traceback" not in proc.stderr
-    assert "Cannot reach http://127.0.0.1:9 (ConnectionError" in proc.stderr
 
 
 def test_dont_be_boring_changes_nothing_off_a_terminal(fake_gitlab: FakeGitLab, run_cli, tmp_path: Path):

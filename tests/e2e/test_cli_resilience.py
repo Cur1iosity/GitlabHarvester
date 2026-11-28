@@ -161,10 +161,11 @@ def test_sigint_exits_with_130_and_keeps_partial_session(fake_gitlab: FakeGitLab
 # --------------------------------------------------------------------------- errors
 
 
-def test_invalid_token_fails_without_output_files(fake_gitlab: FakeGitLab, run_cli, tmp_path: Path):
+def test_invalid_token_is_one_clear_line_without_output_files(fake_gitlab: FakeGitLab, run_cli, tmp_path: Path):
     proc = run_cli("-u", fake_gitlab.url, "-t", "wrong-token", "-s", "password")
-    assert proc.returncode != 0
-    assert "401" in proc.stderr
+    assert proc.returncode != 0 and "Traceback" not in proc.stderr
+    assert f"The token failed to authenticate to {fake_gitlab.url} (HTTP 401 Unauthorized)" in proc.stderr
+    assert "wrong-token" not in proc.stderr
     assert list(tmp_path.iterdir()) == []
 
 
@@ -307,7 +308,6 @@ def test_failed_term_is_reported_and_resumed(fake_gitlab: FakeGitLab, run_cli, t
     first = run_cli(*args, check=True)
     assert row(first.stdout, "Results", "INCOMPLETE").startswith("searches failed for 1 of 3 terms: 'api_key'")
     assert "Repeat the command with --resume" in first.stdout
-    assert "--resume" in first.stdout
     assert "searches FAILED, not marked done" in first.stderr
     session = Session.load(tmp_path / "s.jsonl")
     summary = session.of_type("summary")[0]
