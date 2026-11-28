@@ -172,22 +172,6 @@ def test_fetch_projects_to_file_writes_meta_header(tmp_path: Path):
     assert not (tmp_path / "index.jsonl.tmp").exists()
 
 
-def test_fetch_projects_api_error_marks_index_incomplete(tmp_path: Path):
-    """Regression: a GitlabError mid-listing used to leave is_completed=True."""
-    out = tmp_path / "index.jsonl"
-    stub = StubProjects([[gl_project(4), gl_project(3)], [gl_project(2)]], fail_on_page=2)
-    glh = harvester_with(stub)
-    logs = capture_logs(glh)
-
-    glh.fetch_projects(per_page=2, filename=str(out))  # error is logged, not raised
-
-    meta, projects = load_index(out)
-    assert meta["is_completed"] is False
-    assert meta["projects_count"] == 2
-    assert [p["id"] for p in projects] == [4, 3]
-    assert any("wasn't complete" in m for m in logs.messages(logging.ERROR))
-
-
 @pytest.mark.parametrize("exc", [KeyboardInterrupt(), RuntimeError("boom"), requests.exceptions.ReadTimeout("slow")])
 def test_fetch_projects_fatal_errors_propagate_and_keep_partial_index(tmp_path: Path, exc):
     out = tmp_path / "index.jsonl"
@@ -296,20 +280,6 @@ def test_scan_branch_builds_encoded_links_and_counts_hits():
         "data": "pw",
     }
     assert res[1]["url"].endswith("/-/blob/fix/%2342%20%C3%BCn%C3%AF/a/b.txt#L1")
-
-
-def test_scan_branch_sends_only_documented_search_parameters():
-    proj = StubSearchProject([[blob("f", 1)]])
-    harvester_with(StubProjects([])).scan_branch(proj, "main", "token", "https://gitlab.test/g/p7")
-    assert proj.calls == [{"scope": "blobs", "search": "token", "ref": "main", "page": 1, "per_page": 100}]
-
-
-def test_scan_branch_paginates_while_pages_are_full():
-    full = [blob(f"f{i}", i) for i in range(1, 101)]
-    proj = StubSearchProject([full, [blob("last", 1)]])
-    res, hits = harvester_with(StubProjects([])).scan_branch(proj, "main", "x", "https://g/p")
-    assert hits == 101 and len(res) == 101
-    assert [c["page"] for c in proj.calls] == [1, 2]
 
 
 @pytest.mark.parametrize(

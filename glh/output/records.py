@@ -270,6 +270,7 @@ class SessionMeta:
     jitter: tuple[float, ...] | None = None
     user_agent: str | None = None
     user_agent_file: str | None = None
+    banner_in_ua: bool | None = None
     branches_per_page: int | None = None
     index_branches: str | int | None = None
     scan_branches: str | int | None = None

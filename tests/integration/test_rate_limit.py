@@ -9,6 +9,7 @@ import pytest
 from fakegitlab import FakeGitLab
 from glh.domain.planning import ScanOptions
 from glh.gitlab import throttling
+from glh.gitlab.user_agents import banner
 from glh.ui import statusline
 from glh.ui.statusline import StatusLine
 from tests.helpers import load_index
@@ -166,3 +167,13 @@ def test_cli_user_agent_file(fake_gitlab: FakeGitLab, run_cli, tmp_path):
 
     bad = run_cli("-u", fake_gitlab.url, "-t", fake_gitlab.token, "-s", "password", "--user-agent-file", "none.txt")
     assert bad.returncode != 0 and "Cannot read the User-Agent file" in bad.stderr
+
+
+def test_cli_sends_the_banner_user_agent_by_default(fake_gitlab: FakeGitLab, run_cli):
+    run_cli("-u", fake_gitlab.url, "-t", fake_gitlab.token, "-s", "password", check=True)
+    assert set(user_agents_sent(fake_gitlab)) == {banner()}
+    assert banner().startswith("Mozilla/5.0 gitlab-harvester/")
+    fake_gitlab.clear_journal()
+
+    run_cli("-u", fake_gitlab.url, "-t", fake_gitlab.token, "-s", "password", "--no-banner-in-ua", check=True)
+    assert all(ua.startswith("python-gitlab/") for ua in user_agents_sent(fake_gitlab))

@@ -10,7 +10,6 @@ import json
 from pathlib import Path
 
 from fakegitlab import FakeGitLab
-from glh.domain.models import IndexMeta, Project
 from glh.output.records import Checkpoint, HitRecord, read_record, SessionMeta, SummaryRecord
 
 
@@ -28,8 +27,4 @@ def test_every_session_record_round_trips_through_the_models(fake_gitlab: FakeGi
         kinds.append(type(record))
     assert kinds[0] is SessionMeta and kinds[-1] is SummaryRecord
     assert kinds.count(Checkpoint) == 2 and HitRecord in kinds
-
-    meta_line, *project_lines = (tmp_path / "i.jsonl").read_text(encoding="utf-8").splitlines()
-    assert json.dumps(IndexMeta.from_record(json.loads(meta_line)).to_record(), ensure_ascii=False) == meta_line
-    for line in project_lines:
-        assert json.dumps(Project.from_record(json.loads(line)).to_record(), ensure_ascii=False) == line
+    # The index file round-trips the same way: tests/integration/test_index.py.

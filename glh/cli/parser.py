@@ -28,7 +28,7 @@ from glh.cli.values import (
     parse_workers,
 )
 from glh.engine.workers import MAX_WORKERS
-from glh.gitlab import throttling
+from glh.gitlab import throttling, user_agents
 from glh.limits.constants import DEFAULT_BUDGET, DEFAULT_MARGIN, DEFAULT_MAX_REQUESTS, INDEX, SEARCH
 from glh.version import get_version
 
@@ -173,10 +173,14 @@ class CliParser:
 
         ua = parser.add_mutually_exclusive_group()
         ua.add_argument("-A", "--user-agent", type=parse_user_agent, default=None, metavar="STRING",
-                        help="User-Agent of every API request (default: python-gitlab's).")
+                        help="User-Agent of every API request (default: see --banner-in-ua).")
         ua.add_argument("--user-agent-file", default=None, metavar="FILE",
                         help="File with one User-Agent per line (# comments allowed): every API request "
                              "gets one chosen at random.")
+        parser.add_argument("--banner-in-ua", action=argparse.BooleanOptionalAction, default=True,
+                            help="Without -A/--user-agent-file, send the User-Agent "
+                                 f"'{user_agents.banner('<version>')}'; --no-banner-in-ua sends "
+                                 "python-gitlab's instead.")
 
         # Logging
         parser.add_argument("--log-file", default=None, help="Write logs to a file (in addition to stderr).")
@@ -495,6 +499,7 @@ class CliParser:
             jitter=ns.jitter or throttling.NO_JITTER,
             user_agent=ns.user_agent,
             user_agent_file=ns.user_agent_file,
+            banner_in_ua=ns.banner_in_ua,
             auto_limits=ns.auto_limits,
             probe_apis=tuple(ns.probe_apis or ()),
             probe_max=ns.probe_max,

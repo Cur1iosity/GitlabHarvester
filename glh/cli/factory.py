@@ -59,13 +59,18 @@ def resolve_tokens(args: CliArgs) -> tuple[str, ...]:
 
 
 def resolve_user_agents(args: CliArgs) -> tuple[str, ...]:
-    """-A (one fixed) or --user-agent-file (random per request); () = python-gitlab's."""
+    """
+    -A (one fixed) or --user-agent-file (random per request); otherwise the
+    gitlab-harvester banner, or () = python-gitlab's with --no-banner-in-ua.
+    """
     if args.user_agent_file:
         try:
             return tuple(user_agents.load_user_agents(args.user_agent_file))
         except user_agents.UserAgentError as e:
             raise SystemExit(str(e)) from None
-    return (args.user_agent,) if args.user_agent else ()
+    if args.user_agent:
+        return (args.user_agent,)
+    return (user_agents.banner(),) if args.banner_in_ua else ()
 
 
 def harvester_settings(args: CliArgs) -> HarvesterSettings:
@@ -159,6 +164,7 @@ def session_meta(args: CliArgs, harvester: GitlabHarvester, options: ScanOptions
         jitter=tuple(args.jitter),
         user_agent=args.user_agent,
         user_agent_file=args.user_agent_file,
+        banner_in_ua=args.banner_in_ua,
         branches_per_page=args.branches_per_page,
         index_branches=args.index_branches,
         scan_branches=args.scan_branches,

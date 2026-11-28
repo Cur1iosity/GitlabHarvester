@@ -91,7 +91,7 @@ config files:
 | `--rpm N`, `--index-rpm N`, `--search-rpm N` | requests per minute per worker: all, non-search, search |
 | `-m find-limits`, `--auto-limits` | *experimental*: measure the API rate limits and get `--workers`/`--*-rpm` for them; during a search, propose lower limits after HTTP 429 |
 | `--jitter 0.01-0.05` | random delay before every request (seconds, or `10ms-50ms`) |
-| `-A STRING`, `--user-agent-file FILE` | fixed User-Agent, or a random one from the file for every request |
+| `-A STRING`, `--user-agent-file FILE` | fixed User-Agent, or a random one from the file for every request (default: `Mozilla/5.0 gitlab-harvester/<version>`; `--no-banner-in-ua`: python-gitlab's) |
 | `-m dump-index`, `--dump-projects` | build or rebuild the project index |
 | `--session NAME`, `--resume` | name a session and continue it later |
 | `--post-process dedup,convert`, `--final-only` | deduplicate and convert the session right after the search |

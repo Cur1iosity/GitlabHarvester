@@ -35,6 +35,8 @@ class CliArgs:
     jitter: tuple[float, float]
     user_agent: str | None
     user_agent_file: str | None
+    # Without -A / --user-agent-file: the gitlab-harvester User-Agent (else python-gitlab's).
+    banner_in_ua: bool
 
     auto_limits: bool
     probe_apis: tuple[str, ...]
